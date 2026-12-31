@@ -1,6 +1,6 @@
 namespace Thrivea;
 
-/// <summary>A file to send with a request, such as a candidate's CV.</summary>
+/// <summary>A file to send with a request, such as a candidate's CV or cover letter.</summary>
 public sealed class FileUpload
 {
     private readonly Stream? _stream;
@@ -44,7 +44,7 @@ public sealed class FileUpload
         return new FileUpload(File.ReadAllBytes(path), Path.GetFileName(path), contentType ?? ContentTypeFor(path));
     }
 
-    /// <summary>The media type a CV file usually has, by its extension.</summary>
+    /// <summary>The media type a CV or cover letter file usually has, by its extension.</summary>
     public static string ContentTypeFor(string fileName)
     {
         switch (Path.GetExtension(fileName).ToLowerInvariant())

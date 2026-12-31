@@ -31,7 +31,7 @@ await foreach (var job in client.JobOpenings.ListAutoPagingAsync())
     Console.WriteLine($"{job.Id} {job.Title} ({job.Status})");
 }
 
-// An application from your own careers form, CV included.
+// An application from your own careers form, CV and cover letter included.
 var application = await client.CandidateApplications.CreateAsync(new CandidateApplicationCreateOptions
 {
     JobOpeningId = "job_01h2xcejqtf2nbrexx3vqjhp41",
@@ -42,7 +42,8 @@ var application = await client.CandidateApplications.CreateAsync(new CandidateAp
     CoverNote = "Preferred city: Novi Sad. Heard about us: LinkedIn.",
     Tags = { "#frontend-engineer", "#novi-sad" },
     ExternalRef = "form-submission-8831",
-    Cv = FileUpload.FromPath("ana-cv.pdf")
+    Cv = FileUpload.FromPath("ana-cv.pdf"),
+    CoverLetter = FileUpload.FromPath("ana-cover-letter.pdf") // optional
 });
 
 Console.WriteLine($"Application {application.Id} for candidate {application.CandidateId}");
@@ -91,21 +92,23 @@ var application = await client.CandidateApplications.CreateAsync(new CandidateAp
     CoverNote = form.Comment,
     Tags = { "#frontend-engineer", $"#{form.City.ToLowerInvariant()}" },
     ExternalRef = form.SubmissionId,
-    Cv = form.CvStream is null ? null : new FileUpload(form.CvStream, form.CvFileName, FileUpload.ContentTypeFor(form.CvFileName))
+    Cv = form.CvStream is null ? null : new FileUpload(form.CvStream, form.CvFileName, FileUpload.ContentTypeFor(form.CvFileName)),
+    CoverLetter = form.LetterStream is null ? null : new FileUpload(form.LetterStream, form.LetterFileName, FileUpload.ContentTypeFor(form.LetterFileName))
 });
 ```
 
 What the API does with it: the candidate is found by e-mail or created; the tags are found by name (the `#` is
-optional) or created and added to the candidate; the CV is stored; the application lands in the job's first pipeline
-stage; the hiring team is told.
+optional) or created and added to the candidate; the CV and the cover letter are stored; the application
+lands in the job's first pipeline stage; the hiring team is told.
 
 There is one application per candidate and job, so a form that retries makes one. When the same candidate applies to
 the same job again, the API updates that application and returns it with a `200`: a new CV becomes the current version
-and the earlier ones stay, a new cover note replaces the old, a new phone number goes onto the candidate, and a
-rejected or declined application goes back to the first stage. One rejected permanently, or ended in a hire, keeps
-its stage. `application.Updated` says whether the request changed the application, and `application.CvVersion` is the
+and the earlier ones stay, a new cover note or cover letter file replaces the old, a new phone number goes onto the
+candidate, and a rejected or declined application goes back to the first stage. One rejected permanently, or ended in
+a hire, keeps its stage. `application.Updated` says whether the request changed the application, and `application.CvVersion` is the
 number of the current CV. Send one CV per application: a second file sent as another request becomes the next version
-of the CV.
+of the CV. A cover letter goes in `CoverLetter`, in the same request, never as a second CV; what the candidate typed
+goes in `CoverNote`. Each file is a PDF, a Word document or plain text of at most 10 MB.
 
 ## Identifiers
 
@@ -271,7 +274,7 @@ version changes only with the API's.
 | Service | Endpoints |
 |---|---|
 | `JobOpenings` | list, get, create |
-| `CandidateApplications` | create (JSON, or multipart with a CV) |
+| `CandidateApplications` | create (JSON, or multipart with a CV and a cover letter) |
 | `Candidates` | list (by e-mail, incremental), get |
 | `Employees` | list, get |
 | `OrgUnits` | list, get, create, update, delete |

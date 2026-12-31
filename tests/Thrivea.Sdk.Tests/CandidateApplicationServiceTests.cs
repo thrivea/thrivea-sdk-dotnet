@@ -66,6 +66,69 @@ public class CandidateApplicationServiceTests
     }
 
     [Fact]
+    public async Task A_cover_letter_goes_in_the_same_request_as_the_cv_in_a_field_of_its_own()
+    {
+        var (client, handler) = TestClient.Create();
+        handler.Enqueue(HttpStatusCode.Created, ApplicationJson);
+
+        await client.CandidateApplications.CreateAsync(new CandidateApplicationCreateOptions
+        {
+            JobOpeningId = "job_01h455vb4pex5vsknk084sn02q",
+            FirstName = "Ana",
+            LastName = "Anić",
+            Email = "ana@example.com",
+            CoverNote = "Hello",
+            Cv = FileUpload.FromBytes(Encoding.ASCII.GetBytes("the cv"), "ana-cv.pdf", "application/pdf"),
+            CoverLetter = FileUpload.FromBytes(Encoding.ASCII.GetBytes("the letter"), "ana-letter.txt", "text/plain")
+        });
+
+        var request = Assert.Single(handler.Requests);
+        Assert.Contains("name=cv; filename=ana-cv.pdf", request.Body, StringComparison.Ordinal);
+        Assert.Contains("name=cover_letter; filename=ana-letter.txt", request.Body, StringComparison.Ordinal);
+        Assert.Contains("the cv", request.Body, StringComparison.Ordinal);
+        Assert.Contains("the letter", request.Body, StringComparison.Ordinal);
+        Assert.Contains("name=cover_note", request.Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_cover_letter_without_a_cv_is_posted_as_multipart_with_no_cv_field()
+    {
+        var (client, handler) = TestClient.Create();
+        handler.Enqueue(HttpStatusCode.Created, ApplicationJson);
+
+        await client.CandidateApplications.CreateAsync(new CandidateApplicationCreateOptions
+        {
+            JobOpeningId = "job_01h455vb4pex5vsknk084sn02q",
+            FirstName = "A",
+            LastName = "B",
+            Email = "a@b.c",
+            CoverLetter = FileUpload.FromBytes(Encoding.ASCII.GetBytes("the letter"), "letter.txt", "text/plain")
+        });
+
+        var request = Assert.Single(handler.Requests);
+        Assert.StartsWith("multipart/form-data", request.ContentType, StringComparison.Ordinal);
+        Assert.Contains("name=cover_letter; filename=letter.txt", request.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=cv;", request.Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_cover_letter_from_a_stream_is_read_once_and_can_be_resent()
+    {
+        var handler = new FakeHttpMessageHandler()
+            .EnqueueThrow(new HttpRequestException("reset"))
+            .Enqueue(HttpStatusCode.OK, ApplicationJson);
+        var client = new ThriveaClient(new ThriveaClientOptions { ApiKey = TestClient.ApiKey, BaseUrl = "https://api.example.test", HttpClient = new HttpClient(handler), MaxNetworkRetries = 1 });
+        using var stream = new MemoryStream(Encoding.ASCII.GetBytes("plain text letter"));
+
+        await client.CandidateApplications.CreateAsync(
+            new CandidateApplicationCreateOptions { JobOpeningId = "job_01h455vb4pex5vsknk084sn02q", FirstName = "A", LastName = "B", Email = "a@b.c", CoverLetter = new FileUpload(stream, "letter.txt", "text/plain") },
+            new RequestOptions { IdempotencyKey = "form-7" });
+
+        Assert.Equal(2, handler.Requests.Count);
+        Assert.All(handler.Requests, request => Assert.Contains("plain text letter", request.Body, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_cv_from_a_stream_is_read_once_and_can_be_resent()
     {
         var handler = new FakeHttpMessageHandler()
