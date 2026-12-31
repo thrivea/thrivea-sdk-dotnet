@@ -34,8 +34,8 @@ public sealed class CandidateApplication : IThriveaResource
     public int? CvVersion { get; init; }
 
     /// <summary>
-    ///     <c>true</c> when this request changed an application that already existed: a new CV, a new cover note or phone,
-    ///     or an application reopened into the first stage. <c>false</c> for a new application (<c>201</c>) and for a
+    ///     <c>true</c> when this request changed an application that already existed: a new CV, a new cover note,
+    ///     cover letter or phone, or an application reopened into the first stage. <c>false</c> for a new application (<c>201</c>) and for a
     ///     request that brought nothing new, such as a retry.
     /// </summary>
     [JsonPropertyName("updated")]
@@ -66,8 +66,8 @@ public sealed class CandidateApplicationCreateOptions
 
     /// <summary>
     ///     Required. The candidate with this e-mail is reused. A second application to the same job updates the first and
-    ///     returns it with <c>200</c>: a new CV becomes the current version, a new cover note or phone replaces the old one,
-    ///     and a rejected or declined application goes back to the first stage. <see cref="CandidateApplication.Updated" />
+    ///     returns it with <c>200</c>: a new CV becomes the current version, a new cover note, cover letter or phone replaces
+    ///     the old one, and a rejected or declined application goes back to the first stage. <see cref="CandidateApplication.Updated" />
     ///     says whether anything changed.
     /// </summary>
     [JsonPropertyName("email")]
@@ -77,7 +77,10 @@ public sealed class CandidateApplicationCreateOptions
     [JsonPropertyName("phone")]
     public string? Phone { get; set; }
 
-    /// <summary>What the candidate wrote, and any form answers that have no field of their own.</summary>
+    /// <summary>
+    ///     What the candidate wrote, and any form answers that have no field of their own. A letter the candidate attached
+    ///     as a file goes in <see cref="CoverLetter" />; an application can have both.
+    /// </summary>
     [JsonPropertyName("cover_note")]
     public string? CoverNote { get; set; }
 
@@ -92,4 +95,12 @@ public sealed class CandidateApplicationCreateOptions
     /// <summary>The CV, optional: a PDF, a Word document or plain text. Sent as <c>multipart/form-data</c> when present.</summary>
     [JsonIgnore]
     public FileUpload? Cv { get; set; }
+
+    /// <summary>
+    ///     The cover letter as a file, optional: a PDF, a Word document or plain text, at most 10 MB. Sent as
+    ///     <c>multipart/form-data</c> when present, with or without a <see cref="Cv" />. An application has one: a new file
+    ///     from the same candidate for the same job replaces the old one.
+    /// </summary>
+    [JsonIgnore]
+    public FileUpload? CoverLetter { get; set; }
 }

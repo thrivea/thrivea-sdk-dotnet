@@ -4,6 +4,10 @@ All notable changes to `Thrivea.Sdk` are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- `CandidateApplicationCreateOptions.CoverLetter`: the cover letter as a file, sent in the same request as the CV or without one. A new file from the same candidate for the same job replaces the old one.
+
 ### Security
 
 - The `netstandard2.0` build depends on `System.Text.Json` 10.0.16, which fixes two denial-of-service vulnerabilities (CVE-2026-128145, CVE-2026-136570), and on `Microsoft.Bcl.AsyncInterfaces` 10.0.16, which it needs. The `net8.0` build has no such dependency: it uses the `System.Text.Json` of the installed .NET runtime.

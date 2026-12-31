@@ -9,9 +9,9 @@ namespace Thrivea.Services;
 public interface ICandidateApplicationService
 {
     /// <summary>
-    ///     Submits an application. The candidate is found by e-mail or created, the tags are added, the CV is stored when
-    ///     given, and the hiring team is told. The same candidate and job again updates the application already made and
-    ///     returns it, so a website that retries makes one. <see cref="CandidateApplication.Updated" /> says whether
+    ///     Submits an application. The candidate is found by e-mail or created, the tags are added, the CV and the cover
+    ///     letter are stored when given, and the hiring team is told. The same candidate and job again updates the application
+    ///     already made and returns it, so a website that retries makes one. <see cref="CandidateApplication.Updated" /> says whether
     ///     anything changed.
     /// </summary>
     Task<CandidateApplication> CreateAsync(CandidateApplicationCreateOptions options, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default);
@@ -37,17 +37,18 @@ public sealed class CandidateApplicationService : ThriveaService, ICandidateAppl
 
         TypeId.EnsurePrefix(options.JobOpeningId, ResourcePrefixes.JobOpening, nameof(options.JobOpeningId));
 
-        if (options.Cv is null)
+        if (options.Cv is null && options.CoverLetter is null)
         {
             return await Transport.PostJsonAsync<CandidateApplication>(BasePath, options, requestOptions, cancellationToken).ConfigureAwait(false);
         }
 
         // The form is built per attempt (an HttpContent cannot be sent twice), from bytes read once.
-        var cv = await options.Cv.ReadAsync(cancellationToken).ConfigureAwait(false);
-        return await Transport.PostMultipartAsync<CandidateApplication>(BasePath, () => BuildForm(options, cv), requestOptions, cancellationToken).ConfigureAwait(false);
+        var cv = options.Cv is null ? null : await options.Cv.ReadAsync(cancellationToken).ConfigureAwait(false);
+        var coverLetter = options.CoverLetter is null ? null : await options.CoverLetter.ReadAsync(cancellationToken).ConfigureAwait(false);
+        return await Transport.PostMultipartAsync<CandidateApplication>(BasePath, () => BuildForm(options, cv, coverLetter), requestOptions, cancellationToken).ConfigureAwait(false);
     }
 
-    internal static MultipartFormDataContent BuildForm(CandidateApplicationCreateOptions options, byte[] cv)
+    internal static MultipartFormDataContent BuildForm(CandidateApplicationCreateOptions options, byte[]? cv, byte[]? coverLetter)
     {
         var form = new MultipartFormDataContent();
         AddField(form, "job_opening_id", options.JobOpeningId);
@@ -62,10 +63,21 @@ public sealed class CandidateApplicationService : ThriveaService, ICandidateAppl
             AddField(form, "tags", tag);
         }
 
-        var file = new ByteArrayContent(cv);
-        file.Headers.ContentType = new MediaTypeHeaderValue(options.Cv!.ContentType);
-        form.Add(file, "cv", options.Cv.FileName);
+        AddFile(form, "cv", options.Cv, cv);
+        AddFile(form, "cover_letter", options.CoverLetter, coverLetter);
         return form;
+    }
+
+    private static void AddFile(MultipartFormDataContent form, string name, FileUpload? upload, byte[]? content)
+    {
+        if (upload is null || content is null)
+        {
+            return;
+        }
+
+        var file = new ByteArrayContent(content);
+        file.Headers.ContentType = new MediaTypeHeaderValue(upload.ContentType);
+        form.Add(file, name, upload.FileName);
     }
 
     private static void AddField(MultipartFormDataContent form, string name, string? value)
