@@ -4,6 +4,8 @@ All notable changes to `Thrivea.Sdk` are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-31
+
 ### Added
 
 - `CandidateApplicationCreateOptions.CoverLetter`: the cover letter as a file, sent in the same request as the CV or without one. A new file from the same candidate for the same job replaces the old one.
