@@ -10,8 +10,9 @@ public interface ICandidateApplicationService
 {
     /// <summary>
     ///     Submits an application. The candidate is found by e-mail or created, the tags are added, the CV is stored when
-    ///     given, and the hiring team is told. The same candidate and job again returns the application already made, so a
-    ///     website that retries makes one.
+    ///     given, and the hiring team is told. The same candidate and job again updates the application already made and
+    ///     returns it, so a website that retries makes one. <see cref="CandidateApplication.Updated" /> says whether
+    ///     anything changed.
     /// </summary>
     Task<CandidateApplication> CreateAsync(CandidateApplicationCreateOptions options, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default);
 }

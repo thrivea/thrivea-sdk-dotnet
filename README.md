@@ -97,8 +97,15 @@ var application = await client.CandidateApplications.CreateAsync(new CandidateAp
 
 What the API does with it: the candidate is found by e-mail or created; the tags are found by name (the `#` is
 optional) or created and added to the candidate; the CV is stored; the application lands in the job's first pipeline
-stage; the hiring team is told. The same candidate applying to the same job again returns the first application, so a
-form that retries makes one.
+stage; the hiring team is told.
+
+There is one application per candidate and job, so a form that retries makes one. When the same candidate applies to
+the same job again, the API updates that application and returns it with a `200`: a new CV becomes the current version
+and the earlier ones stay, a new cover note replaces the old, a new phone number goes onto the candidate, and a
+rejected or declined application goes back to the first stage. One rejected permanently, or ended in a hire, keeps
+its stage. `application.Updated` says whether the request changed the application, and `application.CvVersion` is the
+number of the current CV. Send one CV per application: a second file sent as another request becomes the next version
+of the CV.
 
 ## Identifiers
 
