@@ -7,6 +7,12 @@ updates:
     groups:
       all:
         patterns: ["*"]
+    # What the netstandard2.0 build references is the minimum for whoever installs it, so a new major is our decision.
+    ignore:
+      - dependency-name: System.Text.Json
+        update-types: ["version-update:semver-major"]
+      - dependency-name: Microsoft.Bcl.AsyncInterfaces
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
